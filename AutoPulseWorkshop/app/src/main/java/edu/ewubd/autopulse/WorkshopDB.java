@@ -11,7 +11,7 @@ import java.util.ArrayList;
 public class WorkshopDB extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "AutoPulseWorkshop.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     public static class RevenueStats {
         public int totalBookings;
@@ -46,6 +46,7 @@ public class WorkshopDB extends SQLiteOpenHelper {
         String createBookings = "CREATE TABLE bookings ("
                 + "ID TEXT PRIMARY KEY,"
                 + "ownerPhone TEXT,"
+                + "customerName TEXT,"
                 + "vehiclePlate TEXT,"
                 + "vehicleModel TEXT,"
                 + "serviceType TEXT,"
@@ -69,9 +70,11 @@ public class WorkshopDB extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS bookings");
-        db.execSQL("DROP TABLE IF EXISTS vehicles");
-        onCreate(db);
+        if (oldVersion < 3) {
+            db.execSQL("DROP TABLE IF EXISTS bookings");
+            db.execSQL("DROP TABLE IF EXISTS vehicles");
+            onCreate(db);
+        }
     }
 
     // ==================== VEHICLES ====================
@@ -136,9 +139,19 @@ public class WorkshopDB extends SQLiteOpenHelper {
     }
 
     public ArrayList<Vehicle> getAllVehicles() {
+        return getVehiclesByOwner(null);
+    }
+
+    public ArrayList<Vehicle> getVehiclesByOwner(String ownerPhone) {
         ArrayList<Vehicle> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        Cursor c = db.rawQuery("SELECT * FROM vehicles ORDER BY make ASC, model ASC", null);
+        Cursor c;
+        if (ownerPhone != null && !ownerPhone.trim().isEmpty()) {
+            c = db.rawQuery("SELECT * FROM vehicles WHERE ownerPhone = ? ORDER BY make ASC, model ASC",
+                    new String[]{ownerPhone.trim()});
+        } else {
+            c = db.rawQuery("SELECT * FROM vehicles ORDER BY make ASC, model ASC", null);
+        }
         if (c != null) {
             while (c.moveToNext()) {
                 list.add(new Vehicle(
@@ -166,6 +179,7 @@ public class WorkshopDB extends SQLiteOpenHelper {
         ContentValues cols = new ContentValues();
         cols.put("ID", b.id);
         cols.put("ownerPhone", b.ownerPhone);
+        cols.put("customerName", b.customerName == null ? "" : b.customerName);
         cols.put("vehiclePlate", b.vehiclePlate);
         cols.put("vehicleModel", b.vehicleModel);
         cols.put("serviceType", b.serviceType);
@@ -229,10 +243,19 @@ public class WorkshopDB extends SQLiteOpenHelper {
     }
 
     public ArrayList<ServiceBooking> queryBookings(String searchKeyword, String statusFilter) {
+        return queryBookings(searchKeyword, statusFilter, null);
+    }
+
+    public ArrayList<ServiceBooking> queryBookings(String searchKeyword, String statusFilter, String ownerPhoneFilter) {
         ArrayList<ServiceBooking> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         StringBuilder sql = new StringBuilder("SELECT * FROM bookings WHERE 1=1");
         ArrayList<String> args = new ArrayList<>();
+
+        if (ownerPhoneFilter != null && !ownerPhoneFilter.trim().isEmpty()) {
+            sql.append(" AND ownerPhone = ?");
+            args.add(ownerPhoneFilter.trim());
+        }
 
         if (statusFilter != null && !statusFilter.isEmpty() && !"All".equalsIgnoreCase(statusFilter)) {
             if ("SOS".equalsIgnoreCase(statusFilter)) {
@@ -250,7 +273,9 @@ public class WorkshopDB extends SQLiteOpenHelper {
 
         if (searchKeyword != null && !searchKeyword.trim().isEmpty()) {
             String like = "%" + searchKeyword.trim() + "%";
-            sql.append(" AND (vehiclePlate LIKE ? OR vehicleModel LIKE ? OR serviceType LIKE ? OR workshopBranch LIKE ? OR status LIKE ?)");
+            sql.append(" AND (vehiclePlate LIKE ? OR vehicleModel LIKE ? OR serviceType LIKE ? OR workshopBranch LIKE ? OR status LIKE ? OR customerName LIKE ? OR ownerPhone LIKE ?)");
+            args.add(like);
+            args.add(like);
             args.add(like);
             args.add(like);
             args.add(like);
@@ -270,21 +295,29 @@ public class WorkshopDB extends SQLiteOpenHelper {
         return list;
     }
 
-    public ArrayList<ServiceBooking> getHistoryBookings(String historyFilter) {
+    public ArrayList<ServiceBooking> getHistoryBookings(String historyFilter, String ownerPhoneFilter) {
         ArrayList<ServiceBooking> list = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
-        String sql;
-        String[] args = null;
-        if ("Completed".equalsIgnoreCase(historyFilter)) {
-            sql = "SELECT * FROM bookings WHERE status = ? ORDER BY createdAt DESC";
-            args = new String[]{ServiceBooking.STATUS_COMPLETED};
-        } else if ("Cancelled".equalsIgnoreCase(historyFilter)) {
-            sql = "SELECT * FROM bookings WHERE status = ? ORDER BY createdAt DESC";
-            args = new String[]{ServiceBooking.STATUS_CANCELLED};
-        } else {
-            sql = "SELECT * FROM bookings WHERE status IN ('Completed', 'Cancelled') ORDER BY createdAt DESC";
+        StringBuilder sql = new StringBuilder("SELECT * FROM bookings WHERE 1=1");
+        ArrayList<String> args = new ArrayList<>();
+
+        if (ownerPhoneFilter != null && !ownerPhoneFilter.trim().isEmpty()) {
+            sql.append(" AND ownerPhone = ?");
+            args.add(ownerPhoneFilter.trim());
         }
-        Cursor c = db.rawQuery(sql, args);
+
+        if ("Completed".equalsIgnoreCase(historyFilter)) {
+            sql.append(" AND status = ?");
+            args.add(ServiceBooking.STATUS_COMPLETED);
+        } else if ("Cancelled".equalsIgnoreCase(historyFilter)) {
+            sql.append(" AND status = ?");
+            args.add(ServiceBooking.STATUS_CANCELLED);
+        } else {
+            sql.append(" AND status IN ('Completed', 'Cancelled')");
+        }
+
+        sql.append(" ORDER BY createdAt DESC");
+        Cursor c = db.rawQuery(sql.toString(), args.toArray(new String[0]));
         if (c != null) {
             while (c.moveToNext()) {
                 list.add(cursorToBooking(c));
@@ -330,7 +363,7 @@ public class WorkshopDB extends SQLiteOpenHelper {
         return stats;
     }
 
-    public void seedDemoDataIfEmpty(String ownerPhone) {
+    public void seedDemoDataIfEmpty(String ownerPhone, String customerName) {
         ArrayList<Vehicle> existingVehicles = getAllVehicles();
         if (existingVehicles.isEmpty()) {
             upsertVehicle(new Vehicle(
@@ -343,11 +376,12 @@ public class WorkshopDB extends SQLiteOpenHelper {
             ));
         }
 
-        ArrayList<ServiceBooking> existingBookings = queryBookings(null, "All");
+        ArrayList<ServiceBooking> existingBookings = queryBookings(null, "All", null);
         if (existingBookings.isEmpty()) {
+            String cname = (customerName == null || customerName.trim().isEmpty()) ? "Demo Customer" : customerName.trim();
             long now = System.currentTimeMillis();
             upsertBooking(new ServiceBooking(
-                    "BK_DEMO_1", ownerPhone, "Dhaka-Metro-Ga-34-8821", "2018 Toyota Axio",
+                    "BK_DEMO_1", ownerPhone, cname, "Dhaka-Metro-Ga-34-8821", "2018 Toyota Axio",
                     "Periodic Maintenance (Oil & Filter)", "Aftabnagar AutoPulse Hub (EWU Gate)",
                     "2026-12-05", "11:00 AM - 12:30 PM", ServiceBooking.PRIORITY_EXPRESS,
                     ServiceBooking.STATUS_IN_BAY, "FIRST20",
@@ -356,7 +390,7 @@ public class WorkshopDB extends SQLiteOpenHelper {
                     "Routine 70k km hybrid service recommended", 0, now - 3600000
             ));
             upsertBooking(new ServiceBooking(
-                    "BK_DEMO_2", ownerPhone, "Dhaka-Metro-Gha-19-4410", "2020 Honda Civic",
+                    "BK_DEMO_2", ownerPhone, cname, "Dhaka-Metro-Gha-19-4410", "2020 Honda Civic",
                     "Brake Pad & Suspension Repair", "Gulshan-2 Master Diagnostics",
                     "2026-11-28", "04:00 PM - 05:30 PM", ServiceBooking.PRIORITY_STANDARD,
                     ServiceBooking.STATUS_COMPLETED, "",
@@ -377,17 +411,18 @@ public class WorkshopDB extends SQLiteOpenHelper {
                 c.getString(5),
                 c.getString(6),
                 c.getString(7),
-                c.getInt(8),
-                c.getString(9),
+                c.getString(8),
+                c.getInt(9),
                 c.getString(10),
-                c.getInt(11),
+                c.getString(11),
                 c.getInt(12),
                 c.getInt(13),
                 c.getInt(14),
-                c.getString(15),
+                c.getInt(15),
                 c.getString(16),
-                c.getInt(17),
-                c.getLong(18)
+                c.getString(17),
+                c.getInt(18),
+                c.getLong(19)
         );
     }
 }

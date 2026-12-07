@@ -256,7 +256,8 @@ public class HomeActivity extends AppCompatActivity {
 
         WorkshopDB db = new WorkshopDB(this);
         String keyword = etSearch.getText().toString().trim();
-        ArrayList<ServiceBooking> loaded = db.queryBookings(keyword, currentFilter);
+        String ownerPhoneFilter = owner ? null : prefs.getPhone();
+        ArrayList<ServiceBooking> loaded = db.queryBookings(keyword, currentFilter, ownerPhoneFilter);
         db.close();
 
         bookings.clear();

@@ -16,6 +16,7 @@ public class SignUpActivity extends AppCompatActivity {
     private EditText etFullName, etPhone, etPassword, etRePassword;
     private CheckBox cbRememberPhone, cbRememberPass;
     private TextView tvError;
+    private Button btnGo;
     private PrefsManager prefs;
 
     @Override
@@ -50,7 +51,7 @@ public class SignUpActivity extends AppCompatActivity {
 
         Button btnAlreadyAccount = findViewById(R.id.btnAlreadyAccount);
         Button btnExit = findViewById(R.id.btnExit);
-        Button btnGo = findViewById(R.id.btnGo);
+        btnGo = findViewById(R.id.btnGo);
 
         btnExit.setOnClickListener(v -> finish());
         btnAlreadyAccount.setOnClickListener(v -> {
@@ -88,13 +89,35 @@ public class SignUpActivity extends AppCompatActivity {
             return;
         }
 
+        if (PrefsManager.ROLE_OWNER.equals(role)) {
+            if (prefs.hasLocalOwner()) {
+                tvError.setText("Only 1 Workshop Owner account is allowed. Please login as Owner.");
+                return;
+            }
+            tvError.setText("Checking workshop owner registration...");
+            btnGo.setEnabled(false);
+            SupabaseSyncManager.checkRemoteOwnerExists(this, ownerExists -> {
+                btnGo.setEnabled(true);
+                if (ownerExists) {
+                    tvError.setText("A Workshop Owner account already exists. Only 1 owner is allowed.");
+                } else {
+                    completeSignup(role, fullName, phone, pass);
+                }
+            });
+            return;
+        }
+
+        completeSignup(role, fullName, phone, pass);
+    }
+
+    private void completeSignup(String role, String fullName, String phone, String pass) {
         tvError.setText("");
         prefs.saveAccount(role, fullName, phone, pass, cbRememberPhone.isChecked(), cbRememberPass.isChecked());
         SupabaseSyncManager.syncUser(role, fullName, phone, pass, prefs.getMembershipTier(), null);
 
-        if (!prefs.hasDemoSeeded()) {
+        if (PrefsManager.ROLE_CUSTOMER.equals(role) && !prefs.hasDemoSeeded()) {
             WorkshopDB db = new WorkshopDB(this);
-            db.seedDemoDataIfEmpty(phone);
+            db.seedDemoDataIfEmpty(phone, fullName);
             db.close();
             prefs.setDemoSeeded(true);
         }

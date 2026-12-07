@@ -23,8 +23,9 @@ import java.util.Locale;
 public class BookingActivity extends AppCompatActivity {
 
     private Spinner spVehicle, spServiceCategory, spBranch, spTimeSlot;
-    private LinearLayout llManualVehicle, llAiBanner;
-    private EditText etManualModel, etManualPlate, etDate, etNotes, etPromoCode;
+    private LinearLayout llBookingCustomerCard, llManualVehicle, llAiBanner;
+    private EditText etBookingCustomerName, etBookingCustomerPhone,
+            etManualModel, etManualPlate, etDate, etNotes, etPromoCode;
     private RadioGroup rgPriority;
     private RadioButton rbStandard, rbExpress, rbSos;
     private TextView tvHeaderTitle, tvVehicleSectionLabel, tvAiBannerText, tvQuoteBase, tvQuoteExpress,
@@ -54,6 +55,9 @@ public class BookingActivity extends AppCompatActivity {
     }
 
     private void bindViews() {
+        llBookingCustomerCard = findViewById(R.id.llBookingCustomerCard);
+        etBookingCustomerName = findViewById(R.id.etBookingCustomerName);
+        etBookingCustomerPhone = findViewById(R.id.etBookingCustomerPhone);
         tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
         tvVehicleSectionLabel = findViewById(R.id.tvVehicleSectionLabel);
         llAiBanner = findViewById(R.id.llAiBanner);
@@ -86,8 +90,10 @@ public class BookingActivity extends AppCompatActivity {
             tvHeaderTitle.setText("Walk-In Customer Booking");
             tvVehicleSectionLabel.setText("Select Customer Vehicle (My Garage)");
             rbSos.setVisibility(View.GONE);
+            llBookingCustomerCard.setVisibility(View.VISIBLE);
         } else {
             tvVehicleSectionLabel.setText("Car Model & Plate Number");
+            llBookingCustomerCard.setVisibility(View.GONE);
         }
 
         findViewById(R.id.ivBack).setOnClickListener(v -> finish());
@@ -99,7 +105,11 @@ public class BookingActivity extends AppCompatActivity {
     private void loadVehiclesIntoSpinner() {
         WorkshopDB db = new WorkshopDB(this);
         garageVehicles.clear();
-        garageVehicles.addAll(db.getAllVehicles());
+        if (isWalkIn) {
+            garageVehicles.addAll(db.getAllVehicles());
+        } else {
+            garageVehicles.addAll(db.getVehiclesByOwner(prefs.getPhone()));
+        }
         db.close();
 
         ArrayList<String> labels = new ArrayList<>();
@@ -125,6 +135,12 @@ public class BookingActivity extends AppCompatActivity {
                 if (isWalkIn) {
                     boolean isManual = position >= garageVehicles.size();
                     llManualVehicle.setVisibility(isManual ? View.VISIBLE : View.GONE);
+                    if (!isManual && editingBookingId == null && position < garageVehicles.size()) {
+                        Vehicle v = garageVehicles.get(position);
+                        if (etBookingCustomerPhone.getText().toString().trim().isEmpty() && v.ownerPhone != null) {
+                            etBookingCustomerPhone.setText(v.ownerPhone);
+                        }
+                    }
                 } else {
                     llManualVehicle.setVisibility(View.VISIBLE);
                     if (position > 0 && (position - 1) < garageVehicles.size()) {
@@ -156,6 +172,13 @@ public class BookingActivity extends AppCompatActivity {
 
             if (existingBooking != null) {
                 tvHeaderTitle.setText("Edit Service Booking");
+                if (isWalkIn) {
+                    etBookingCustomerName.setText(existingBooking.customerName == null ? "" : existingBooking.customerName);
+                    etBookingCustomerPhone.setText(existingBooking.ownerPhone == null ? "" : existingBooking.ownerPhone);
+                    etBookingCustomerName.setEnabled(false);
+                    etBookingCustomerPhone.setEnabled(false);
+                }
+
                 selectSpinnerByValue(spServiceCategory, R.array.service_categories, existingBooking.serviceType);
                 selectSpinnerByValue(spBranch, R.array.workshop_branches, existingBooking.workshopBranch);
                 selectSpinnerByValue(spTimeSlot, R.array.time_slots, existingBooking.timeSlot);
@@ -295,6 +318,26 @@ public class BookingActivity extends AppCompatActivity {
     }
 
     private void saveBooking() {
+        String customerName;
+        String ownerPhone;
+        if (isWalkIn) {
+            customerName = etBookingCustomerName.getText().toString().trim();
+            ownerPhone = etBookingCustomerPhone.getText().toString().trim();
+            if (customerName.isEmpty()) {
+                etBookingCustomerName.setError("Customer name required");
+                etBookingCustomerName.requestFocus();
+                return;
+            }
+            if (ownerPhone.isEmpty()) {
+                etBookingCustomerPhone.setError("Customer phone required");
+                etBookingCustomerPhone.requestFocus();
+                return;
+            }
+        } else {
+            customerName = prefs.getFullName();
+            ownerPhone = prefs.getPhone();
+        }
+
         String vehicleModel;
         String vehiclePlate;
         int selectedIdx = spVehicle.getSelectedItemPosition();
@@ -340,10 +383,15 @@ public class BookingActivity extends AppCompatActivity {
         String status = isNew ? ServiceBooking.STATUS_PENDING : existingBooking.status;
         int rating = isNew ? 0 : existingBooking.rating;
         long createdAt = isNew ? System.currentTimeMillis() : existingBooking.createdAt;
+        if (!isNew && !isWalkIn) {
+            ownerPhone = existingBooking.ownerPhone;
+            customerName = existingBooking.customerName;
+        }
 
         ServiceBooking booking = new ServiceBooking(
                 bookingId,
-                prefs.getPhone(),
+                ownerPhone,
+                customerName,
                 vehiclePlate,
                 vehicleModel,
                 serviceType,
@@ -365,7 +413,7 @@ public class BookingActivity extends AppCompatActivity {
 
         WorkshopDB db = new WorkshopDB(this);
         db.upsertBooking(booking);
-        Vehicle maybeNewVehicle = db.upsertVehicleIfMissingByPlate(prefs.getPhone(), vehicleModel, vehiclePlate);
+        Vehicle maybeNewVehicle = db.upsertVehicleIfMissingByPlate(ownerPhone, vehicleModel, vehiclePlate);
         db.close();
 
         SupabaseSyncManager.upsertBooking(booking, null);

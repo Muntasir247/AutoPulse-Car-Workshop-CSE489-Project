@@ -100,7 +100,7 @@ public class AutoPulseCoreTest {
     @Test
     public void testServiceBookingStageTransitions() {
         ServiceBooking b = new ServiceBooking(
-                "BK1", "01700000000", "DHK-11", "Toyota Axio", "Periodic Maintenance (Oil & Filter)",
+                "BK1", "01700000000", "Demo Customer", "DHK-11", "Toyota Axio", "Periodic Maintenance (Oil & Filter)",
                 "Aftabnagar", "2026-12-05", "11:00 AM", 0, ServiceBooking.STATUS_PENDING,
                 "", 2500, 0, 125, 2625, "", "", 0, 1000L
         );

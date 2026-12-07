@@ -21,8 +21,8 @@ public class BookingDetailActivity extends AppCompatActivity {
     private ServiceBooking booking;
     private PrefsManager prefs;
 
-    private LinearLayout llOwnerBayControls, llCustomerRating, llDetailBottomActions;
-    private TextView tvDetailStatus, tvDetailVehicle, tvDetailService, tvDetailBranchSlot,
+    private LinearLayout llCustomerInfoCard, llOwnerBayControls, llCustomerRating, llDetailBottomActions;
+    private TextView tvDetailCustomerName, tvDetailCustomerPhone, tvDetailStatus, tvDetailVehicle, tvDetailService, tvDetailBranchSlot,
             tvDetailNotes, tvDetailAi, tvInvBase, tvInvFee, tvInvDiscount, tvInvTotal, tvRatingStatus;
     private ProgressBar pbDetailProgress;
 
@@ -59,6 +59,9 @@ public class BookingDetailActivity extends AppCompatActivity {
     }
 
     private void bindViews() {
+        llCustomerInfoCard = findViewById(R.id.llCustomerInfoCard);
+        tvDetailCustomerName = findViewById(R.id.tvDetailCustomerName);
+        tvDetailCustomerPhone = findViewById(R.id.tvDetailCustomerPhone);
         llOwnerBayControls = findViewById(R.id.llOwnerBayControls);
         llCustomerRating = findViewById(R.id.llCustomerRating);
         llDetailBottomActions = findViewById(R.id.llDetailBottomActions);
@@ -146,6 +149,18 @@ public class BookingDetailActivity extends AppCompatActivity {
         boolean isFinished = ServiceBooking.STATUS_COMPLETED.equalsIgnoreCase(booking.status);
         boolean isClosed = ServiceBooking.STATUS_COMPLETED.equalsIgnoreCase(booking.status)
                 || ServiceBooking.STATUS_CANCELLED.equalsIgnoreCase(booking.status);
+
+        if (isOwner) {
+            llCustomerInfoCard.setVisibility(View.VISIBLE);
+            String cName = (booking.customerName == null || booking.customerName.trim().isEmpty())
+                    ? "Customer" : booking.customerName.trim();
+            String cPhone = (booking.ownerPhone == null || booking.ownerPhone.trim().isEmpty())
+                    ? "Not provided" : booking.ownerPhone.trim();
+            tvDetailCustomerName.setText("Name: " + cName);
+            tvDetailCustomerPhone.setText("Phone: " + cPhone);
+        } else {
+            llCustomerInfoCard.setVisibility(View.GONE);
+        }
 
         // Bay progression controls are Workshop Owner only (and only while not closed)
         llOwnerBayControls.setVisibility((isOwner && !isClosed) ? View.VISIBLE : View.GONE);

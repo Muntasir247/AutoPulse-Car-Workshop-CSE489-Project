@@ -100,39 +100,44 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        String savedPhone = prefs.getPhone(role);
-        String savedPass = prefs.getPassword(role);
-
-        if (savedPhone != null && savedPass != null && inputPhone.equals(savedPhone) && inputPass.equals(savedPass)) {
-            completeLogin(role, savedPhone);
-            return;
+        if (PrefsManager.ROLE_CUSTOMER.equals(role)) {
+            if (prefs.verifyLocalCustomer(inputPhone, inputPass)) {
+                prefs.activateCustomerSession(inputPhone, cbRememberPhone.isChecked(), cbRememberPass.isChecked());
+                completeLogin(role);
+                return;
+            }
+        } else {
+            String ownerPhone = prefs.getPhone(PrefsManager.ROLE_OWNER);
+            String ownerPass = prefs.getPassword(PrefsManager.ROLE_OWNER);
+            if (ownerPhone != null && ownerPass != null && inputPhone.equals(ownerPhone) && inputPass.equals(ownerPass)) {
+                prefs.setRememberFlags(role, cbRememberPhone.isChecked(), cbRememberPass.isChecked());
+                completeLogin(role);
+                return;
+            }
         }
 
-        // Fall back to Supabase remote user verification (supports logging in across devices)
+        // Fall back to Supabase remote verification (supports multiple customers across devices)
         SupabaseSyncManager.verifyRemoteLogin(this, role, inputPhone, inputPass, (matched, msg) -> {
             if (matched) {
-                completeLogin(role, inputPhone);
-            } else if (savedPhone == null) {
-                String label = PrefsManager.ROLE_OWNER.equals(role) ? "Workshop Owner" : "Customer";
-                Toast.makeText(this, "No " + label + " account found. Please Sign Up first.", Toast.LENGTH_LONG).show();
+                prefs.setRememberFlags(role, cbRememberPhone.isChecked(), cbRememberPass.isChecked());
+                completeLogin(role);
             } else {
-                Toast.makeText(this, "Invalid Phone Number or PIN", Toast.LENGTH_SHORT).show();
+                boolean hasLocalAccount = PrefsManager.ROLE_OWNER.equals(role)
+                        ? prefs.hasLocalOwner()
+                        : prefs.hasLocalCustomer(inputPhone);
+                if (!hasLocalAccount) {
+                    String label = PrefsManager.ROLE_OWNER.equals(role) ? "Workshop Owner" : "Customer";
+                    Toast.makeText(this, "No " + label + " account found for this phone. Please Sign Up.", Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(this, "Invalid Phone Number or PIN", Toast.LENGTH_SHORT).show();
+                }
             }
         });
     }
 
-    private void completeLogin(String role, String phone) {
+    private void completeLogin(String role) {
         prefs.setActiveRole(role);
-        prefs.setRememberFlags(role, cbRememberPhone.isChecked(), cbRememberPass.isChecked());
         prefs.setLoggedIn(true);
-
-        if (!prefs.hasDemoSeeded()) {
-            WorkshopDB db = new WorkshopDB(this);
-            db.seedDemoDataIfEmpty(phone);
-            db.close();
-            prefs.setDemoSeeded(true);
-        }
-
         startActivity(new Intent(LoginActivity.this, HomeActivity.class));
         finish();
     }

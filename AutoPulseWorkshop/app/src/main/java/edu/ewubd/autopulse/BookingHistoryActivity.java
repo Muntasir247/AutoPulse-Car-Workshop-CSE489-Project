@@ -77,8 +77,10 @@ public class BookingHistoryActivity extends AppCompatActivity {
     }
 
     private void loadHistory() {
+        PrefsManager prefs = new PrefsManager(this);
+        String ownerPhoneFilter = prefs.isOwner() ? null : prefs.getPhone();
         WorkshopDB db = new WorkshopDB(this);
-        ArrayList<ServiceBooking> items = db.getHistoryBookings(currentFilter);
+        ArrayList<ServiceBooking> items = db.getHistoryBookings(currentFilter, ownerPhoneFilter);
         db.close();
 
         historyList.clear();

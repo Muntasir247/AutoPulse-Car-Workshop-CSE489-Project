@@ -14,6 +14,7 @@ public class ServiceBooking {
 
     public String id;
     public String ownerPhone;
+    public String customerName;
     public String vehiclePlate;
     public String vehicleModel;
     public String serviceType;
@@ -32,13 +33,14 @@ public class ServiceBooking {
     public int rating;
     public long createdAt;
 
-    public ServiceBooking(String id, String ownerPhone, String vehiclePlate, String vehicleModel,
+    public ServiceBooking(String id, String ownerPhone, String customerName, String vehiclePlate, String vehicleModel,
                           String serviceType, String workshopBranch, String bookingDate,
                           String timeSlot, int priority, String status, String promoCode,
                           int baseCost, int discountAmount, int platformFee, int totalCost,
                           String notes, String aiDiagnosis, int rating, long createdAt) {
         this.id = id;
         this.ownerPhone = ownerPhone;
+        this.customerName = customerName;
         this.vehiclePlate = vehiclePlate;
         this.vehicleModel = vehicleModel;
         this.serviceType = serviceType;

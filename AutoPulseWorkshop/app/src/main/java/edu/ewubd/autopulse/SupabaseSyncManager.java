@@ -31,6 +31,10 @@ public class SupabaseSyncManager {
         void onResult(boolean foundAndMatched, String message);
     }
 
+    public interface OwnerCheckCallback {
+        void onResult(boolean ownerExists);
+    }
+
     private static boolean isConfigured() {
         return BuildConfig.SUPABASE_URL != null && !BuildConfig.SUPABASE_URL.isEmpty()
                 && BuildConfig.SUPABASE_ANON_KEY != null && !BuildConfig.SUPABASE_ANON_KEY.isEmpty();
@@ -38,6 +42,28 @@ public class SupabaseSyncManager {
 
     private static String userRowId(String role, String phone) {
         return (PrefsManager.ROLE_OWNER.equals(role) ? "OWNER_" : "CUST_") + (phone == null ? "" : phone.trim());
+    }
+
+    public static void checkRemoteOwnerExists(Context context, OwnerCheckCallback callback) {
+        Handler mainHandler = new Handler(Looper.getMainLooper());
+        if (!isConfigured() || !NetworkChangeReceiver.isOnline(context)) {
+            mainHandler.post(() -> callback.onResult(false));
+            return;
+        }
+        executor.execute(() -> {
+            boolean exists = false;
+            try {
+                String resp = request("GET", "/rest/v1/app_users?role=eq.OWNER&select=id&limit=1", null, false);
+                if (resp != null) {
+                    JSONArray arr = new JSONArray(resp);
+                    exists = arr.length() > 0;
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            boolean finalExists = exists;
+            mainHandler.post(() -> callback.onResult(finalExists));
+        });
     }
 
     public static void syncUser(String role, String fullName, String phone, String pin, String tier, SyncCallback callback) {
@@ -157,9 +183,15 @@ public class SupabaseSyncManager {
             try {
                 PrefsManager prefs = new PrefsManager(context);
                 WorkshopDB db = new WorkshopDB(context);
+                boolean isOwner = prefs.isOwner();
+                String phone = prefs.getPhone();
+                String encodedPhone = URLEncoder.encode(phone, "UTF-8");
 
-                // 1. Pull Vehicles
-                String vehiclesJson = request("GET", "/rest/v1/vehicles?select=*", null, false);
+                // 1. Pull Vehicles (all for Owner, own phone only for Customer)
+                String vehiclePath = isOwner
+                        ? "/rest/v1/vehicles?select=*"
+                        : "/rest/v1/vehicles?owner_phone=eq." + encodedPhone + "&select=*";
+                String vehiclesJson = request("GET", vehiclePath, null, false);
                 int remoteVehicleCount = 0;
                 if (vehiclesJson != null) {
                     JSONArray arr = new JSONArray(vehiclesJson);
@@ -181,8 +213,11 @@ public class SupabaseSyncManager {
                     }
                 }
 
-                // 2. Pull Bookings
-                String bookingsJson = request("GET", "/rest/v1/bookings?select=*&order=created_at.desc", null, false);
+                // 2. Pull Bookings (all for Owner, own phone only for Customer)
+                String bookingPath = isOwner
+                        ? "/rest/v1/bookings?select=*&order=created_at.desc"
+                        : "/rest/v1/bookings?owner_phone=eq." + encodedPhone + "&select=*&order=created_at.desc";
+                String bookingsJson = request("GET", bookingPath, null, false);
                 int remoteBookingCount = 0;
                 if (bookingsJson != null) {
                     JSONArray arr = new JSONArray(bookingsJson);
@@ -192,6 +227,7 @@ public class SupabaseSyncManager {
                         ServiceBooking b = new ServiceBooking(
                                 o.optString("id"),
                                 o.optString("owner_phone", ""),
+                                o.optString("customer_name", ""),
                                 o.optString("vehicle_plate", ""),
                                 o.optString("vehicle_model", ""),
                                 o.optString("service_type", ""),
@@ -214,22 +250,21 @@ public class SupabaseSyncManager {
                     }
                 }
 
-                // 3. If Supabase is brand-new & empty, push local demo records up so both match
+                // 3. Push local-only rows for this user if remote has none yet
                 if (remoteVehicleCount == 0) {
-                    ArrayList<Vehicle> localVehicles = db.getAllVehicles();
+                    ArrayList<Vehicle> localVehicles = isOwner ? db.getAllVehicles() : db.getVehiclesByOwner(phone);
                     for (Vehicle v : localVehicles) {
                         upsertRow("vehicles", vehicleToJson(v));
                     }
                 }
                 if (remoteBookingCount == 0) {
-                    ArrayList<ServiceBooking> localBookings = db.queryBookings(null, "All");
+                    ArrayList<ServiceBooking> localBookings = db.queryBookings(null, "All", isOwner ? null : phone);
                     for (ServiceBooking b : localBookings) {
                         upsertRow("bookings", bookingToJson(b));
                     }
                 }
 
                 // 4. Refresh active user's membership tier from Supabase
-                String phone = prefs.getPhone();
                 if (!phone.isEmpty()) {
                     String uid = URLEncoder.encode(userRowId(prefs.getActiveRole(), phone), "UTF-8");
                     String userJson = request("GET", "/rest/v1/app_users?id=eq." + uid + "&limit=1", null, false);
@@ -269,6 +304,7 @@ public class SupabaseSyncManager {
         JSONObject row = new JSONObject();
         row.put("id", b.id);
         row.put("owner_phone", b.ownerPhone == null ? "" : b.ownerPhone);
+        row.put("customer_name", b.customerName == null ? "" : b.customerName);
         row.put("vehicle_plate", b.vehiclePlate == null ? "" : b.vehiclePlate);
         row.put("vehicle_model", b.vehicleModel == null ? "" : b.vehicleModel);
         row.put("service_type", b.serviceType == null ? "" : b.serviceType);

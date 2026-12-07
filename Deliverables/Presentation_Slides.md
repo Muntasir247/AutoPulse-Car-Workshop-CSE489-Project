@@ -15,7 +15,7 @@
 - **Solution:** A two-sided Android app with separate **Customer** and **Workshop Owner** flows, **Premium AI Mechanic**, **Live Bay Service**, and **2-Tier (`FREE` / `PREMIUM`) Subscriptions**.
 
 ## Slide 3: Customer vs. Workshop Owner Split *(Member 1)*
-- **Role-Based Sign Up & Login:** Register/log in as **Customer** or **Workshop Owner** (`PrefsManager` stores both roles cleanly).
+- **Role-Based Sign Up & Login:** Multiple **Customers** (isolated per phone, each sees only their own bookings) and strictly **1 Workshop Owner** (sees all customers' data + Customer Name/Phone card on booking screens).
 - **Customer Home:** `FREE`/`PREMIUM` badge, **`AI MECHANIC` | `BOOKING HISTORY`**, **`+ BOOK SERVICE`**.
 - **Owner Home:** `FREE`/`PREMIUM` badge, no AI Mechanic, **`ANALYTICS` | `MY GARAGE`**, **`+ WALK-IN BOOKING`**.
 

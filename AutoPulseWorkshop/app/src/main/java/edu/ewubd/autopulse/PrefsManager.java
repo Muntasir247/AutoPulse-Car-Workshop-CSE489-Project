@@ -22,20 +22,81 @@ public class PrefsManager {
         return ROLE_OWNER.equals(role) ? "OWNER_" : "CUST_";
     }
 
+    private String custKey(String phone, String field) {
+        String cleanPhone = phone == null ? "" : phone.trim();
+        return "CUST_ACC_" + cleanPhone + "_" + field;
+    }
+
+    public boolean hasLocalOwner() {
+        return sp.getString("OWNER_PHONE", null) != null;
+    }
+
     public void saveAccount(String role, String fullName, String phone, String pass, boolean remPhone, boolean remPass) {
-        String p = rolePrefix(role);
+        String cleanPhone = phone == null ? "" : phone.trim();
         SharedPreferences.Editor e = sp.edit();
-        e.putString(p + "FULL-NAME", fullName);
-        e.putString(p + "PHONE", phone);
-        e.putString(p + "PASS", pass);
-        e.putBoolean(p + "REM-PHONE", remPhone);
-        e.putBoolean(p + "REM-PASS", remPass);
-        e.putString("ACTIVE_ROLE", role);
-        e.putBoolean("IS_LOGGED_IN", true);
-        if (!sp.contains(p + "TIER")) {
-            e.putString(p + "TIER", TIER_FREE);
+
+        if (ROLE_OWNER.equals(role)) {
+            e.putString("OWNER_FULL-NAME", fullName);
+            e.putString("OWNER_PHONE", cleanPhone);
+            e.putString("OWNER_PASS", pass);
+            e.putBoolean("OWNER_REM-PHONE", remPhone);
+            e.putBoolean("OWNER_REM-PASS", remPass);
+            if (!sp.contains("OWNER_TIER")) {
+                e.putString("OWNER_TIER", TIER_FREE);
+            }
+        } else {
+            // Multiple customers stored individually by phone
+            e.putString(custKey(cleanPhone, "NAME"), fullName);
+            e.putString(custKey(cleanPhone, "PASS"), pass);
+            if (!sp.contains(custKey(cleanPhone, "TIER"))) {
+                e.putString(custKey(cleanPhone, "TIER"), TIER_FREE);
+            }
+            e.putString("CUST_FULL-NAME", fullName);
+            e.putString("CUST_PHONE", cleanPhone);
+            e.putString("CUST_PASS", pass);
+            e.putBoolean("CUST_REM-PHONE", remPhone);
+            e.putBoolean("CUST_REM-PASS", remPass);
         }
+
+        e.putString("ACTIVE_ROLE", role);
+        e.putString("ACTIVE_PHONE", cleanPhone);
+        e.putBoolean("IS_LOGGED_IN", true);
         e.apply();
+    }
+
+    public boolean verifyLocalCustomer(String phone, String pin) {
+        if (phone == null || pin == null) return false;
+        String cleanPhone = phone.trim();
+        String storedPin = sp.getString(custKey(cleanPhone, "PASS"), null);
+        if (storedPin != null) {
+            return pin.equals(storedPin);
+        }
+        String lastPhone = sp.getString("CUST_PHONE", null);
+        String lastPin = sp.getString("CUST_PASS", null);
+        return cleanPhone.equals(lastPhone) && pin.equals(lastPin);
+    }
+
+    public boolean hasLocalCustomer(String phone) {
+        if (phone == null) return false;
+        String cleanPhone = phone.trim();
+        if (sp.getString(custKey(cleanPhone, "PASS"), null) != null) return true;
+        return cleanPhone.equals(sp.getString("CUST_PHONE", null));
+    }
+
+    public void activateCustomerSession(String phone, boolean remPhone, boolean remPass) {
+        String cleanPhone = phone == null ? "" : phone.trim();
+        String name = sp.getString(custKey(cleanPhone, "NAME"), sp.getString("CUST_FULL-NAME", "Car Owner"));
+        String pass = sp.getString(custKey(cleanPhone, "PASS"), sp.getString("CUST_PASS", ""));
+        sp.edit()
+                .putString("CUST_PHONE", cleanPhone)
+                .putString("CUST_FULL-NAME", name)
+                .putString("CUST_PASS", pass)
+                .putBoolean("CUST_REM-PHONE", remPhone)
+                .putBoolean("CUST_REM-PASS", remPass)
+                .putString("ACTIVE_ROLE", ROLE_CUSTOMER)
+                .putString("ACTIVE_PHONE", cleanPhone)
+                .putBoolean("IS_LOGGED_IN", true)
+                .apply();
     }
 
     public void setRememberFlags(String role, boolean remPhone, boolean remPass) {
@@ -75,7 +136,15 @@ public class PrefsManager {
     }
 
     public String getFullName(String role) {
-        return sp.getString(rolePrefix(role) + "FULL-NAME", ROLE_OWNER.equals(role) ? "Workshop Owner" : "Car Owner");
+        if (ROLE_OWNER.equals(role)) {
+            return sp.getString("OWNER_FULL-NAME", "Workshop Owner");
+        }
+        String phone = getPhone(ROLE_CUSTOMER);
+        if (phone != null) {
+            String perPhone = sp.getString(custKey(phone, "NAME"), null);
+            if (perPhone != null) return perPhone;
+        }
+        return sp.getString("CUST_FULL-NAME", "Car Owner");
     }
 
     public String getFullName() {
@@ -92,7 +161,15 @@ public class PrefsManager {
     }
 
     public String getPassword(String role) {
-        return sp.getString(rolePrefix(role) + "PASS", null);
+        if (ROLE_OWNER.equals(role)) {
+            return sp.getString("OWNER_PASS", null);
+        }
+        String phone = getPhone(ROLE_CUSTOMER);
+        if (phone != null) {
+            String perPhone = sp.getString(custKey(phone, "PASS"), null);
+            if (perPhone != null) return perPhone;
+        }
+        return sp.getString("CUST_PASS", null);
     }
 
     public boolean isRememberPhone(String role) {
@@ -104,13 +181,26 @@ public class PrefsManager {
     }
 
     public String getMembershipTier() {
-        String tier = sp.getString(rolePrefix(getActiveRole()) + "TIER", TIER_FREE);
+        if (isOwner()) {
+            String tier = sp.getString("OWNER_TIER", TIER_FREE);
+            return TIER_PREMIUM.equals(tier) ? TIER_PREMIUM : TIER_FREE;
+        }
+        String phone = getPhone();
+        String tier = sp.getString(custKey(phone, "TIER"), sp.getString("CUST_TIER", TIER_FREE));
         return TIER_PREMIUM.equals(tier) ? TIER_PREMIUM : TIER_FREE;
     }
 
     public void setMembershipTier(String tier) {
         String normalized = TIER_PREMIUM.equals(tier) ? TIER_PREMIUM : TIER_FREE;
-        sp.edit().putString(rolePrefix(getActiveRole()) + "TIER", normalized).apply();
+        if (isOwner()) {
+            sp.edit().putString("OWNER_TIER", normalized).apply();
+        } else {
+            String phone = getPhone();
+            sp.edit()
+                    .putString(custKey(phone, "TIER"), normalized)
+                    .putString("CUST_TIER", normalized)
+                    .apply();
+        }
     }
 
     public boolean isPremium() {

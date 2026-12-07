@@ -62,9 +62,10 @@ public class AiMechanicActivity extends AppCompatActivity {
     }
 
     private void loadVehicles() {
+        PrefsManager prefs = new PrefsManager(this);
         WorkshopDB db = new WorkshopDB(this);
         vehicles.clear();
-        vehicles.addAll(db.getAllVehicles());
+        vehicles.addAll(db.getVehiclesByOwner(prefs.getPhone()));
         db.close();
 
         ArrayList<String> labels = new ArrayList<>();
