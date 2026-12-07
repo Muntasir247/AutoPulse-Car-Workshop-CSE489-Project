@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoPulse Workshop</string>
+
+    <string-array name="service_categories">
+        <item>Periodic Maintenance (Oil &amp; Filter)</item>
+        <item>Engine &amp; Transmission Diagnostics</item>
+        <item>Brake Pad &amp; Suspension Repair</item>
+        <item>AC Cooling &amp; Electrical Systems</item>
+        <item>Tire, Wheel Alignment &amp; Balancing</item>
+        <item>Battery &amp; Alternator Replacement</item>
+        <item>Full Body Wash &amp; Ceramic Detailing</item>
+        <item>Emergency Roadside SOS</item>
+    </string-array>
+
+    <string-array name="workshop_branches">
+        <item>Aftabnagar AutoPulse Hub (EWU Gate)</item>
+        <item>Badda Express Service Bay</item>
+        <item>Gulshan-2 Master Diagnostics</item>
+        <item>Uttara Sector-7 Fleet Center</item>
+        <item>Dhanmondi 27 Care Garage</item>
+    </string-array>
+
+    <string-array name="time_slots">
+        <item>09:00 AM - 10:30 AM</item>
+        <item>11:00 AM - 12:30 PM</item>
+        <item>02:00 PM - 03:30 PM</item>
+        <item>04:00 PM - 05:30 PM</item>
+        <item>06:30 PM - 08:00 PM (Evening Bay)</item>
+    </string-array>
+
+    <string-array name="fuel_types">
+        <item>Octane / Petrol</item>
+        <item>Hybrid</item>
+        <item>CNG + Petrol</item>
+        <item>Diesel</item>
+        <item>Electric (EV)</item>
+    </string-array>
+</resources>

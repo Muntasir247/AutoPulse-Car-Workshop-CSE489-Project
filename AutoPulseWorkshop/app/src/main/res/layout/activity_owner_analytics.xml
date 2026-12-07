@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_screen"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/navy_primary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="8dp"
+        android:paddingRight="12dp">
+
+        <ImageView
+            android:id="@+id/ivBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Workshop Revenue Analytics"
+            android:textColor="@color/white"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_navy"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PREMIUM OWNER PERKS ACTIVE"
+                    android:textColor="#FDBA74"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAnalyticsHeadline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Total Gross Revenue: 0 BDT"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Featured Workshop Listing Enabled • Priority Search Placement"
+                    android:textColor="#86EFAC"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Financial &amp; Bay Performance"
+                    android:textColor="@color/navy_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TableLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:stretchColumns="0">
+
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Total Workshop Bookings" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnTotalOrders" android:text="0" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Active Service Bays" android:textColor="@color/amber_accent" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnActive" android:text="0" android:textColor="@color/amber_accent" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Completed Jobs" android:textColor="@color/emerald_ok" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnCompleted" android:text="0" android:textColor="@color/emerald_ok" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Cancelled Bookings" android:textColor="@color/red_urgent" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnCancelled" android:text="0" android:textColor="@color/red_urgent" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Express Priority Bay Orders" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnExpress" android:text="0" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Platform Booking Commission (5%)" android:textColor="@color/emerald_ok" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnCommission" android:text="0 BDT" android:textColor="@color/emerald_ok" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow android:layout_marginBottom="6dp">
+                        <TextView android:text="Total Customer Discounts Given" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnDiscounts" android:text="0 BDT" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                    <TableRow>
+                        <TextView android:text="Registered Customer Vehicles" android:textSize="13sp" />
+                        <TextView android:id="@+id/tvAnVehicles" android:text="0" android:textStyle="bold" android:textSize="13sp" />
+                    </TableRow>
+                </TableLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_card_amber"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Workshop Business Model Summary"
+                    android:textColor="@color/amber_accent"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="1. 5% platform fee on standard bookings\n2. Customer &amp; Owner PREMIUM subscriptions (999 BDT/mo)\n3. Express Priority Bay (+20% surge for Free users)\n4. Featured Workshop listing for Premium Owners"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AutoPulse" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/navy_primary</item>
+        <item name="colorPrimaryDark">@color/navy_primary</item>
+        <item name="colorAccent">@color/amber_accent</item>
+        <item name="android:windowBackground">@color/bg_screen</item>
+    </style>
+</resources>
