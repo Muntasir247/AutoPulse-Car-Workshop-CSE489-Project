@@ -16,6 +16,9 @@ public class PrefsManager {
 
     public PrefsManager(Context context) {
         this.sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        if (!sp.getBoolean("V4_CLEAN_RESET", false)) {
+            sp.edit().clear().putBoolean("V4_CLEAN_RESET", true).apply();
+        }
     }
 
     private String rolePrefix(String role) {

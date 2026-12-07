@@ -11,7 +11,7 @@ import java.util.ArrayList;
 public class WorkshopDB extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "AutoPulseWorkshop.db";
-    private static final int DB_VERSION = 3;
+    private static final int DB_VERSION = 4;
 
     public static class RevenueStats {
         public int totalBookings;
@@ -70,7 +70,7 @@ public class WorkshopDB extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion < 3) {
+        if (oldVersion < 4) {
             db.execSQL("DROP TABLE IF EXISTS bookings");
             db.execSQL("DROP TABLE IF EXISTS vehicles");
             onCreate(db);

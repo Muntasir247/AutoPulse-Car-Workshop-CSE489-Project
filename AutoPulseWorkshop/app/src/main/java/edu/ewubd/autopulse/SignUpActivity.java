@@ -115,13 +115,6 @@ public class SignUpActivity extends AppCompatActivity {
         prefs.saveAccount(role, fullName, phone, pass, cbRememberPhone.isChecked(), cbRememberPass.isChecked());
         SupabaseSyncManager.syncUser(role, fullName, phone, pass, prefs.getMembershipTier(), null);
 
-        if (PrefsManager.ROLE_CUSTOMER.equals(role) && !prefs.hasDemoSeeded()) {
-            WorkshopDB db = new WorkshopDB(this);
-            db.seedDemoDataIfEmpty(phone, fullName);
-            db.close();
-            prefs.setDemoSeeded(true);
-        }
-
         startActivity(new Intent(this, HomeActivity.class));
         finish();
     }

@@ -41,12 +41,7 @@ public class BookingAdapter extends ArrayAdapter<ServiceBooking> {
         ProgressBar pbProgress = rowView.findViewById(R.id.pbRowProgress);
 
         ServiceBooking b = items.get(position);
-        boolean isOwner = new PrefsManager(context).isOwner();
-        String title = b.vehicleModel + " • " + b.vehiclePlate;
-        if (isOwner && b.customerName != null && !b.customerName.trim().isEmpty()) {
-            title = b.customerName + " • " + b.vehicleModel + " (" + b.vehiclePlate + ")";
-        }
-        tvVehicle.setText(title);
+        tvVehicle.setText(b.vehicleModel + " • " + b.vehiclePlate);
 
         String priorityTag = b.priority == ServiceBooking.PRIORITY_EMERGENCY_SOS
                 ? " [SOS]"
