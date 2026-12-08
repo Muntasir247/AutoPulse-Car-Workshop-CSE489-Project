@@ -96,6 +96,7 @@ public class BookingDetailActivity extends AppCompatActivity {
         findViewById(R.id.btnRate3).setOnClickListener(v -> submitRating(3));
         findViewById(R.id.btnRate4).setOnClickListener(v -> submitRating(4));
         findViewById(R.id.btnRate5).setOnClickListener(v -> submitRating(5));
+        findViewById(R.id.btnCallWorkshop).setOnClickListener(v -> BookingActivity.dialWorkshop(this));
 
         findViewById(R.id.btnEditBooking).setOnClickListener(v -> {
             Intent editIntent = new Intent(BookingDetailActivity.this, BookingActivity.class);

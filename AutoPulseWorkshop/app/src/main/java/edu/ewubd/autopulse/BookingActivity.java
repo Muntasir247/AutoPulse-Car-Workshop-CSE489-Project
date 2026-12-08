@@ -1,6 +1,9 @@
 package edu.ewubd.autopulse;
 
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.AdapterView;
@@ -21,6 +24,18 @@ import java.util.Date;
 import java.util.Locale;
 
 public class BookingActivity extends AppCompatActivity {
+
+    public static final String WORKSHOP_PHONE = "01878927350";
+
+    /** Opens the system dialer via implicit ACTION_DIAL intent for the workshop hotline. */
+    public static void dialWorkshop(Context context) {
+        Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + WORKSHOP_PHONE));
+        try {
+            context.startActivity(dialIntent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(context, "No dialer app available. Call " + WORKSHOP_PHONE, Toast.LENGTH_LONG).show();
+        }
+    }
 
     private Spinner spVehicle, spServiceCategory, spBranch, spTimeSlot;
     private LinearLayout llBookingCustomerCard, llManualVehicle, llAiBanner;
@@ -99,6 +114,7 @@ public class BookingActivity extends AppCompatActivity {
         findViewById(R.id.ivBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnCancel).setOnClickListener(v -> finish());
         findViewById(R.id.btnApplyPromo).setOnClickListener(v -> recalculateQuote());
+        findViewById(R.id.btnCallWorkshop).setOnClickListener(v -> dialWorkshop(this));
         findViewById(R.id.btnConfirmBooking).setOnClickListener(v -> saveBooking());
     }
 

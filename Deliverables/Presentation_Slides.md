@@ -20,7 +20,7 @@
 - **Owner Home:** `FREE`/`PREMIUM` badge, no AI Mechanic, **`ANALYTICS` | `MY GARAGE`**, **`+ WALK-IN BOOKING`**.
 
 ## Slide 4: Architecture & Basic Layouts Compliance *(Member 2)*
-- **11 Activities + Explicit Intents:** Seamless data passing across Customer and Owner portals, AI pre-fill, edit booking, and deep-link notifications.
+- **11 Activities + Explicit & Implicit Intents:** Seamless data passing across Customer and Owner portals, AI pre-fill, edit booking, deep-link notifications, plus Implicit `Intent.ACTION_DIAL` (`tel:01878927350`) to call the workshop from the booking screens.
 - **100% Basic Android Layouts (No Material/RecyclerView):** `LinearLayout`, `RelativeLayout`, `TableLayout`/`TableRow`, `ScrollView`, `HorizontalScrollView`, `ListView` (`BookingAdapter`, `VehicleAdapter`) + `EdgeToEdgeHelper` for notch/cutout & nav bar safety.
 
 ## Slide 5: Local + Remote Storage (SQLite + Supabase) & Multithreading *(Member 2)*
